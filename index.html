@@ -41,7 +41,7 @@ function layout(){
   const vv = window.visualViewport;
   const iw = Math.round(vv ? vv.width : window.innerWidth), ih = Math.round(vv ? vv.height : window.innerHeight);
   LAND = true;   // 常に横長。縦持ちのときは画面を90度回して表示する
-  ROT = rotMode === 'rot';
+  ROT = rotMode === 'rot' && ih >= iw;   // 回すのは「実際の画面が縦長のとき」だけ(画面がすでに横長なら回さない)
   W = LAND ? 640 : 360; H = LAND ? 360 : 640;
   SH = LAND ? 250 : 450; GY = LAND ? 190 : 330; FEET = GY + 8;
   CS = LAND ? 1.5 : 2.2; CAMOFF = W * 0.3;
@@ -64,12 +64,13 @@ rotBtn.addEventListener('click', function(){
   rotMode = rotMode === 'rot' ? 'flat' : 'rot';
   try{ localStorage.setItem('jiroRotMode', rotMode); }catch(e){}
   rotBtn.textContent = ROT_LABEL[rotMode];
+  fsTried = false;
   layout();
 });
 /* スマホで最初のタップのときに、全画面+横向き固定を試す(対応端末のみ) */
 let fsTried = false;
 window.addEventListener('pointerup', function(e){
-  if(fsTried || e.pointerType !== 'touch') return;
+  if(fsTried || e.pointerType !== 'touch' || rotMode !== 'flat') return;   // 縦持ち(回転表示)のときは画面の向きを固定しない
   fsTried = true;
   try{
     const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
