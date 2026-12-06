@@ -30,18 +30,16 @@ const CFG = {
 
 /* ===== レイアウト(縦・横どちらでも) ===== */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let rotMode = 'flat';   // 'rot'(縦持ち用に90度回す) | 'flat'(横持ち・回さない)
-try{
-  if(window.matchMedia && matchMedia('(pointer:coarse)').matches) rotMode = 'rot';
-  else if(window.innerHeight > window.innerWidth) rotMode = 'rot';   // スマホ・タブレットは縦持ち横長が初期設定
-  const sv = localStorage.getItem('jiroRotMode'); if(sv === 'rot' || sv === 'flat') rotMode = sv;
-}catch(e){}
+const rotBtn = document.getElementById('rotbtn');
+const ROT_LABEL = { rot:'↻ 縦持ち', flat:'↻ 横持ち' };
+let rotUser = false;   // ボタンで手動指定したか
+let rotMode = 'rot';   // 'rot'(縦持ち用に90度回す) | 'flat'(横持ち・回さない)。開くたびに必ず縦持ちから始める
 let W = 640, H = 360, LAND = true, ROT = false, SCALE = 1, SH = 250, GY = 190, FEET = 198, CS = 1.5, CAMOFF = 192;
 function layout(){
   const vv = window.visualViewport;
   const iw = Math.round(vv ? vv.width : window.innerWidth), ih = Math.round(vv ? vv.height : window.innerHeight);
   LAND = true;   // 常に横長。縦持ちのときは画面を90度回して表示する
-  ROT = rotMode === 'rot' && ih >= iw;   // 回すのは「実際の画面が縦長のとき」だけ(画面がすでに横長なら回さない)
+  ROT = rotUser ? rotMode === 'rot' : ih >= iw;   // 自動のときは「実際の画面が縦長のとき」だけ回す。ボタンで選んだらその指定を優先
   W = LAND ? 640 : 360; H = LAND ? 360 : 640;
   SH = LAND ? 250 : 450; GY = LAND ? 190 : 330; FEET = GY + 8;
   CS = LAND ? 1.5 : 2.2; CAMOFF = W * 0.3;
@@ -52,32 +50,15 @@ function layout(){
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if(typeof rotBtn !== 'undefined') rotBtn.textContent = ROT ? ROT_LABEL.rot : ROT_LABEL.flat;   // 今の見た目をそのまま表示
 }
 layout();
 window.addEventListener('resize', layout);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', layout);
 /* 向きの切替ボタン(自動で合わないときの保険) */
-const rotBtn = document.getElementById('rotbtn');
-const ROT_LABEL = { rot:'↻ 縦持ち', flat:'↻ 横持ち' };
-rotBtn.textContent = ROT_LABEL[rotMode];
 rotBtn.addEventListener('click', function(){
-  rotMode = rotMode === 'rot' ? 'flat' : 'rot';
-  try{ localStorage.setItem('jiroRotMode', rotMode); }catch(e){}
-  rotBtn.textContent = ROT_LABEL[rotMode];
-  fsTried = false;
+  rotUser = true; rotMode = ROT ? 'flat' : 'rot';
   layout();
-});
-/* スマホで最初のタップのときに、全画面+横向き固定を試す(対応端末のみ) */
-let fsTried = false;
-window.addEventListener('pointerup', function(e){
-  if(fsTried || e.pointerType !== 'touch' || rotMode !== 'flat') return;   // 縦持ち(回転表示)のときは画面の向きを固定しない
-  fsTried = true;
-  try{
-    const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-    if(p && p.then) p.then(function(){
-      try{ screen.orientation.lock('landscape').catch(function(){}); }catch(err){}
-    }).catch(function(){});
-  }catch(err){}
 });
 window.addEventListener('orientationchange', function(){ setTimeout(layout, 120); });
 
