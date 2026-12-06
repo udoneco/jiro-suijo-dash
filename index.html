@@ -8,12 +8,12 @@
   html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   canvas{display:block;background:#000;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}
-  #rotbtn{position:fixed;top:6px;left:6px;z-index:10;font:12px sans-serif;color:#fff;background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.5);border-radius:14px;padding:5px 10px;opacity:0.7}
+  #hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;font:13px sans-serif;color:#cfe3f5;display:none;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="c"></canvas></div>
-<button id="rotbtn" type="button">↻ 向き</button>
+<div id="hint">スマホを横向きにすると大きく遊べます</div>
 <script>
 /* ===== 調整用の設定(難しさ・速さはここをいじる) ===== */
 const CFG = {
@@ -30,16 +30,15 @@ const CFG = {
 
 /* ===== レイアウト(縦・横どちらでも) ===== */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const rotBtn = document.getElementById('rotbtn');
-const ROT_LABEL = { rot:'↻ 縦持ち', flat:'↻ 横持ち' };
-let rotUser = false;   // ボタンで手動指定したか
-let rotMode = 'rot';   // 'rot'(縦持ち用に90度回す) | 'flat'(横持ち・回さない)。開くたびに必ず縦持ちから始める
+const hintEl = document.getElementById('hint');
+let rotMode = 'flat';   // 画面サイズ・端末の向きは見ない。必ず縦持ちで開き、ボタンでだけ切り替える
+//   // 'rot'(縦持ち用に90度回す) | 'flat'(横持ち・回さない)。開くたびに必ず縦持ちから始める
 let W = 640, H = 360, LAND = true, ROT = false, SCALE = 1, SH = 250, GY = 190, FEET = 198, CS = 1.5, CAMOFF = 192;
 function layout(){
   const vv = window.visualViewport;
   const iw = Math.round(vv ? vv.width : window.innerWidth), ih = Math.round(vv ? vv.height : window.innerHeight);
   LAND = true;   // 常に横長。縦持ちのときは画面を90度回して表示する
-  ROT = rotUser ? rotMode === 'rot' : ih >= iw;   // 自動のときは「実際の画面が縦長のとき」だけ回す。ボタンで選んだらその指定を優先
+  ROT = rotMode === 'rot';
   W = LAND ? 640 : 360; H = LAND ? 360 : 640;
   SH = LAND ? 250 : 450; GY = LAND ? 190 : 330; FEET = GY + 8;
   CS = LAND ? 1.5 : 2.2; CAMOFF = W * 0.3;
@@ -50,16 +49,11 @@ function layout(){
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   cv.width = W * dpr; cv.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if(typeof rotBtn !== 'undefined') rotBtn.textContent = ROT ? ROT_LABEL.rot : ROT_LABEL.flat;   // 今の見た目をそのまま表示
+  hintEl.style.display = ih > iw ? 'block' : 'none';   // 縦向きのときだけ「横向きにしてね」を出す
 }
 layout();
 window.addEventListener('resize', layout);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', layout);
-/* 向きの切替ボタン(自動で合わないときの保険) */
-rotBtn.addEventListener('click', function(){
-  rotUser = true; rotMode = ROT ? 'flat' : 'rot';
-  layout();
-});
 window.addEventListener('orientationchange', function(){ setTimeout(layout, 120); });
 
 /* ===== 定数・台詞 ===== */
